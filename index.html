@@ -1356,7 +1356,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   if(!user)return;
   const {data,error}=await client.from('profiles').select('role').eq('id',user.id).maybeSingle();
   if(error){
-   showMessage('Sesión iniciada, pero no se pudo comprobar el perfil. Inténtalo de nuevo.',true);
+   showMessage('No se pudo leer el perfil ('+(error.code||'sin código')+'): '+error.message,true);
    return;
   }
   if(data&&data.role==='admin'){
