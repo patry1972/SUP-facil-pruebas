@@ -1314,6 +1314,14 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  `;
  const accountAccess=settings.querySelector('#accountAccess');
  settings.insertBefore(card,accountAccess||settings.children[1]||null);
+ const adminCard=document.createElement('section');
+ adminCard.className='card';
+ adminCard.id='adminAccessCard';
+ adminCard.hidden=true;
+ adminCard.innerHTML='<h2>🛠️ Administración</h2><p class="profile">Acceso reservado a la cuenta administradora de SUP Fácil.</p><button type="button" id="openAdminPanel">Abrir panel de administración</button><div id="adminPanelContent" class="notice" hidden style="margin-top:12px"><strong>Acceso de administradora confirmado.</strong><p>La zona privada está preparada. Las herramientas para revisar propuestas y gestionar el catálogo de playas se incorporarán en la siguiente fase, con permisos protegidos en la base de datos.</p></div>';
+ settings.insertBefore(adminCard,accountAccess||null);
+ const adminPanelContent=adminCard.querySelector('#adminPanelContent');
+ adminCard.querySelector('#openAdminPanel').addEventListener('click',()=>{adminPanelContent.hidden=!adminPanelContent.hidden;});
  const status=card.querySelector('#accountStatus');
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
@@ -1331,6 +1339,8 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  }
  function renderSession(session){
   const user=session&&session.user;
+  adminCard.hidden=true;
+  adminPanelContent.hidden=true;
   if(user){
    showMessage('Sesión iniciada: '+(user.email||'cuenta de Google'),false);
    controls.hidden=true;
@@ -1339,6 +1349,19 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    showMessage('No has iniciado sesión. Puedes entrar o crear una cuenta.',false);
    controls.hidden=false;
    signOut.hidden=true;
+  }
+ }
+ async function loadAdminAccess(user){
+  adminCard.hidden=true;
+  if(!user)return;
+  const {data,error}=await client.from('profiles').select('role').eq('id',user.id).maybeSingle();
+  if(error){
+   showMessage('Sesión iniciada, pero no se pudo comprobar el perfil. Inténtalo de nuevo.',true);
+   return;
+  }
+  if(data&&data.role==='admin'){
+   adminCard.hidden=false;
+   showMessage('Sesión iniciada como administradora.',false);
   }
  }
  function credentials(){
@@ -1353,13 +1376,14 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   const {data,error}=await client.auth.signInWithPassword(values);
   if(error){showMessage('No se pudo iniciar sesión: '+error.message,true);return;}
   renderSession(data.session);
+  await loadAdminAccess(data.session&&data.session.user);
  });
  card.querySelector('#accountSignUp').addEventListener('click',async()=>{
   const values=credentials();if(!values)return;
   showMessage('Creando tu cuenta…',false);
   const {data,error}=await client.auth.signUp({email:values.email,password:values.password,options:{emailRedirectTo:redirectUrl}});
   if(error){showMessage('No se pudo crear la cuenta: '+error.message,true);return;}
-  if(data.session)renderSession(data.session);
+  if(data.session){renderSession(data.session);await loadAdminAccess(data.session.user);}
   else showMessage('Cuenta creada. Revisa tu correo y confirma la dirección antes de iniciar sesión.',false);
  });
  card.querySelector('#accountGoogle').addEventListener('click',async()=>{
@@ -1373,10 +1397,16 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   if(error){showMessage('No se pudo cerrar la sesión: '+error.message,true);return;}
   renderSession(null);
  });
- client.auth.onAuthStateChange((_event,session)=>renderSession(session));
- client.auth.getSession().then(({data,error})=>{
+ client.auth.onAuthStateChange((_event,session)=>{
+  renderSession(session);
+  setTimeout(()=>loadAdminAccess(session&&session.user),0);
+ });
+ client.auth.getSession().then(async({data,error})=>{
   if(error)showMessage('No se pudo comprobar la sesión: '+error.message,true);
-  else renderSession(data.session);
+  else{
+   renderSession(data.session);
+   await loadAdminAccess(data.session&&data.session.user);
+  }
  });
 })();
 </script>
