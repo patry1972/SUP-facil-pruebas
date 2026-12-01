@@ -1244,10 +1244,10 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  const favoriteSelectField=main.querySelector('#favoriteBeaches')?.closest('.field')||null;
  const pages=document.createElement('div');pages.className='app-panels';
  const page=(id)=>{const el=document.createElement('section');el.className='app-page';el.id='page-'+id;el.setAttribute('aria-label',id);pages.appendChild(el);return el;};
- const home=page('inicio'), beaches=page('playas'), forecasts=page('previsiones'), favorites=page('favoritos'), settings=page('ajustes');
- const intros={inicio:'Consulta el estado de tu playa y descubre si las condiciones acompañan para salir al agua.',playas:'Encuentra tu playa, explora el mapa y guarda tus lugares preferidos.',previsiones:'Consulta la evolución del viento y del oleaje y encuentra las mejores franjas horarias.',favoritos:'Ten siempre a mano tus playas guardadas y accede rápidamente a sus condiciones.',ajustes:'Personaliza la consulta y descubre cómo funciona la orientación de SUP Fácil.'};
+ const home=page('inicio'), beaches=page('playas'), forecasts=page('previsiones'), favorites=page('favoritos'), account=page('cuenta'), settings=page('ajustes');
+ const intros={inicio:'Consulta el estado de tu playa y descubre si las condiciones acompañan para salir al agua.',playas:'Encuentra tu playa, explora el mapa y guarda tus lugares preferidos.',previsiones:'Consulta la evolución del viento y del oleaje y encuentra las mejores franjas horarias.',favoritos:'Ten siempre a mano tus playas guardadas y accede rápidamente a sus condiciones.',cuenta:'Accede a tu cuenta y gestiona tus preferencias de SUP Fácil.',ajustes:'Personaliza la consulta y descubre cómo funciona la orientación de SUP Fácil.'};
  function addPageHeader(target,id){if(!hero)return;const header=hero.cloneNode(true);header.classList.add('section-hero');const intro=header.querySelector('.hero-copy p');if(intro)intro.textContent=intros[id]||intros.inicio;target.appendChild(header);}
- addPageHeader(home,'inicio');addPageHeader(beaches,'playas');addPageHeader(forecasts,'previsiones');addPageHeader(favorites,'favoritos');addPageHeader(settings,'ajustes');hero.remove();
+ addPageHeader(home,'inicio');addPageHeader(beaches,'playas');addPageHeader(forecasts,'previsiones');addPageHeader(favorites,'favoritos');addPageHeader(account,'cuenta');addPageHeader(settings,'ajustes');hero.remove();
  const beachBar=document.createElement('div');beachBar.className='home-beach';
  beachBar.innerHTML='<div><small>PLAYA SELECCIONADA</small><strong id="homeBeachName">Selecciona una playa</strong></div><button type="button" id="goToBeaches">Cambiar playa</button>';
  home.appendChild(beachBar);
@@ -1269,13 +1269,15 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  if(favCard)favorites.appendChild(favCard);
  if(profile)beaches.appendChild(profile);
  if(map)beaches.appendChild(map);
+ const accountAccess=document.createElement('section');accountAccess.className='card';accountAccess.id='accountAccess';accountAccess.innerHTML='<h2>⚙️ Preferencias y ayuda</h2><p class="profile">Configura la aplicación y consulta cómo funciona SUP Fácil.</p><button type="button" id="openSettings">Abrir ajustes</button>';account.appendChild(accountAccess);account.querySelector('#openSettings').addEventListener('click',()=>show('ajustes'));
+ const settingsBack=document.createElement('section');settingsBack.className='card';settingsBack.innerHTML='<button type="button" id="backToAccount" class="secondary" style="background:#e7f2ed;color:#145b50">← Volver a Mi cuenta</button>';settings.insertBefore(settingsBack,settings.children[1]||null);settingsBack.querySelector('#backToAccount').addEventListener('click',()=>show('cuenta'));
  if(manual)settings.appendChild(manual);
  const manualTest=document.getElementById('manualTestPanel');if(manualTest)settings.appendChild(manualTest);
  if(help)settings.appendChild(help);
  if(footer)settings.appendChild(footer);
  main.appendChild(pages);
  const nav=document.createElement('nav');nav.className='app-bottom-nav';nav.id='appBottomNav';nav.setAttribute('aria-label','Navegación principal');
- const items=[['inicio','⌂','Inicio'],['playas','⌖','Playas'],['previsiones','☀','Previsiones'],['favoritos','♡','Favoritos'],['ajustes','⚙','Ajustes']];
+ const items=[['inicio','⌂','Inicio'],['playas','⌖','Playas'],['previsiones','☀','Previsiones'],['favoritos','♡','Favoritos'],['cuenta','♙','Mi cuenta']];
  items.forEach(([id,icon,label],i)=>{const b=document.createElement('button');b.type='button';b.dataset.page=id;b.innerHTML='<span class="nav-icon" aria-hidden="true">'+icon+'</span><span>'+label+'</span>';b.setAttribute('aria-current',i===0?'page':'false');b.addEventListener('click',()=>show(id));nav.appendChild(b);});
  main.appendChild(nav);
  function show(id){pages.querySelectorAll('.app-page').forEach(p=>p.classList.toggle('is-active',p.id==='page-'+id));nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',b.dataset.page===id?'page':'false'));window.scrollTo({top:0,behavior:'auto'});if(id==='playas'&&typeof beachMap!=='undefined'&&beachMap&&typeof beachMap.invalidateSize==='function')setTimeout(()=>{beachMap.invalidateSize({pan:false});beachMap.setView(beachCoords[sel.value]||[36.65,-4.1],beachMap.getZoom(),{animate:false});},180);}
@@ -1291,7 +1293,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
 
 <script>
 (function(){
- const settings=document.getElementById('page-ajustes');
+ const settings=document.getElementById('page-cuenta');
  if(!settings||!window.supabase||!window.supabase.createClient)return;
  const card=document.createElement('section');
  card.className='card';
@@ -1310,8 +1312,8 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   <button type="button" id="accountSignOut" hidden style="margin-top:10px">Cerrar sesión</button>
   <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora. La sincronización con tu cuenta se incorporará en el siguiente paso, sin borrar esos datos.</p>
  `;
- const manual=settings.querySelector('.manual-panel');
- settings.insertBefore(card,manual||settings.children[1]||null);
+ const accountAccess=settings.querySelector('#accountAccess');
+ settings.insertBefore(card,accountAccess||settings.children[1]||null);
  const status=card.querySelector('#accountStatus');
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
