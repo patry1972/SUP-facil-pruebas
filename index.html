@@ -1388,7 +1388,8 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    if(item.status==='pending'||item.status==='needs_info'){
     makeAction('Aprobar','#176b50',()=>{if(confirm('¿Marcar «'+item.beach_name+'» como aprobada?'))updateProposal('approved',null);});
     makeAction('Rechazar','#a83232',()=>{const reason=prompt('Indica el motivo del rechazo:');if(reason&&reason.trim())updateProposal('rejected',reason.trim());});
-    makeAction('Pedir información','#e8f0ed',()=>{const message=prompt('¿Qué información debe completar o corregir la persona que propuso la playa?');if(message&&message.trim())updateProposal('needs_info',message.trim());});
+    makeAction('Pedir información','#d7e8df',()=>{const message=prompt('¿Qué información debe completar o corregir la persona que propuso la playa?');if(message&&message.trim())updateProposal('needs_info',message.trim());});
+    const infoButton=actions.lastElementChild;infoButton.style.color='#173a30';infoButton.style.border='1px solid #6f9b85';infoButton.style.fontWeight='700';infoButton.style.cursor='pointer';infoButton.style.opacity='1';
    }
    box.appendChild(actions);
    list.appendChild(box);
