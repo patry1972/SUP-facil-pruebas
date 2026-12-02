@@ -1310,7 +1310,22 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    <button type="button" id="accountGoogle" class="secondary" style="margin:5px 0;background:#e7f2ed;color:#145b50">Continuar con Google</button>
   </div>
   <button type="button" id="accountSignOut" hidden style="margin-top:10px">Cerrar sesión</button>
-  <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora. La sincronización con tu cuenta se incorporará en el siguiente paso, sin borrar esos datos.</p>
+  <section id="beachProposalArea" hidden style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
+   <h3 style="margin:0 0 8px">🌊 Proponer una playa para SUP Fácil</h3>
+   <p class="profile">Envía una playa para que la administración revise los datos antes de incorporarla al catálogo compartido. Las playas que añadas solo para tu uso siguen siendo privadas en este dispositivo.</p>
+   <form id="beachProposalForm">
+    <div class="field"><label for="proposalBeachName">Nombre de la playa *</label><input id="proposalBeachName" name="beach_name" required maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalMunicipality">Municipio</label><input id="proposalMunicipality" name="municipality" maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalProvince">Provincia o isla *</label><input id="proposalProvince" name="province" required maxlength="120" placeholder="Ej. Málaga, Cádiz, Mallorca…" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalCommunity">Comunidad autónoma</label><input id="proposalCommunity" name="autonomous_community" maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalLatitude">Latitud (opcional)</label><input id="proposalLatitude" name="latitude" type="number" step="any" min="-90" max="90" placeholder="Ej. 36.72" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalLongitude">Longitud (opcional)</label><input id="proposalLongitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Ej. -4.42" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
+    <div class="field"><label for="proposalDescription">Información adicional</label><textarea id="proposalDescription" name="description" rows="3" maxlength="1000" placeholder="Accesos, zona, referencias o cualquier dato útil…" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></textarea></div>
+    <button type="submit" id="sendBeachProposal">Enviar propuesta</button>
+   </form>
+   <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
+  </section>
+  <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora.</p>
  `;
  const accountAccess=settings.querySelector('#accountAccess');
  settings.insertBefore(card,accountAccess||settings.children[1]||null);
@@ -1326,6 +1341,10 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  const status=card.querySelector('#accountStatus');
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
+ const proposalArea=card.querySelector('#beachProposalArea');
+ const proposalForm=card.querySelector('#beachProposalForm');
+ const proposalStatus=card.querySelector('#beachProposalStatus');
+ const proposalSend=card.querySelector('#sendBeachProposal');
  const email=card.querySelector('#accountEmail');
  const password=card.querySelector('#accountPassword');
  const client=window.supabase.createClient(
@@ -1366,10 +1385,40 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   status.style.background=isError?'#fff0ee':'#f1f6f3';
   status.style.color=isError?'#9b241c':'#405751';
  }
+ proposalForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const {data:{session}}=await client.auth.getSession();
+  if(!session||!session.user){proposalStatus.hidden=false;proposalStatus.textContent='Inicia sesión para enviar una propuesta.';return;}
+  const values=Object.fromEntries(new FormData(proposalForm).entries());
+  const latitude=values.latitude.trim()===''?null:Number(values.latitude);
+  const longitude=values.longitude.trim()===''?null:Number(values.longitude);
+  if((latitude===null)!==(longitude===null)){proposalStatus.hidden=false;proposalStatus.textContent='Si añades coordenadas, completa tanto la latitud como la longitud.';return;}
+  if(latitude!==null&&(!Number.isFinite(latitude)||latitude < -90||latitude > 90)){proposalStatus.hidden=false;proposalStatus.textContent='La latitud no es válida.';return;}
+  if(longitude!==null&&(!Number.isFinite(longitude)||longitude < -180||longitude > 180)){proposalStatus.hidden=false;proposalStatus.textContent='La longitud no es válida.';return;}
+  proposalSend.disabled=true;
+  proposalStatus.hidden=false;
+  proposalStatus.textContent='Enviando propuesta…';
+  const proposal={
+   user_id:session.user.id,
+   beach_name:values.beach_name.trim(),
+   municipality:values.municipality.trim()||null,
+   province:values.province.trim(),
+   autonomous_community:values.autonomous_community.trim()||null,
+   latitude,longitude,
+   description:values.description.trim()||null,
+   status:'pending'
+  };
+  const {error}=await client.from('beach_proposals').insert(proposal);
+  proposalSend.disabled=false;
+  if(error){proposalStatus.textContent='No se pudo enviar la propuesta: '+error.message;return;}
+  proposalForm.reset();
+  proposalStatus.textContent='¡Propuesta enviada! Queda pendiente de revisión por la administración.';
+ });
  function renderSession(session){
   const user=session&&session.user;
   adminCard.hidden=true;
   adminPanelContent.hidden=true;
+  proposalArea.hidden=!user;
   if(user){
    showMessage('Sesión iniciada: '+(user.email||'cuenta de Google'),false);
    controls.hidden=true;
@@ -1378,6 +1427,8 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    showMessage('No has iniciado sesión. Puedes entrar o crear una cuenta.',false);
    controls.hidden=false;
    signOut.hidden=true;
+   proposalForm.reset();
+   proposalStatus.hidden=true;
   }
  }
  async function loadAdminAccess(user){
