@@ -1377,6 +1377,20 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    if(item.description){const p=document.createElement('p');p.textContent=item.description;box.appendChild(p);}
    const date=document.createElement('p');date.className='profile';date.textContent='Enviada: '+(item.created_at?new Date(item.created_at).toLocaleString('es-ES'):'Fecha no disponible');box.appendChild(date);
    if(item.admin_message){const msg=document.createElement('p');msg.className='profile';msg.textContent='Mensaje de administración: '+item.admin_message;box.appendChild(msg);}
+   const actions=document.createElement('div');actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:12px';
+   const makeAction=(label,color,handler)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.style.cssText='background:'+color+';padding:9px 12px';button.addEventListener('click',handler);actions.appendChild(button);};
+   const updateProposal=async(status,message)=>{
+    actions.querySelectorAll('button').forEach(button=>button.disabled=true);
+    const {error:updateError}=await client.from('beach_proposals').update({status,admin_message:message||null,updated_at:new Date().toISOString()}).eq('id',item.id);
+    if(updateError){alert('No se pudo actualizar la propuesta: '+updateError.message);actions.querySelectorAll('button').forEach(button=>button.disabled=false);return;}
+    await loadAdminProposals();
+   };
+   if(item.status==='pending'||item.status==='needs_info'){
+    makeAction('Aprobar','#176b50',()=>{if(confirm('¿Marcar «'+item.beach_name+'» como aprobada?'))updateProposal('approved',null);});
+    makeAction('Rechazar','#a83232',()=>{const reason=prompt('Indica el motivo del rechazo:');if(reason&&reason.trim())updateProposal('rejected',reason.trim());});
+    makeAction('Pedir información','#e8f0ed',()=>{const message=prompt('¿Qué información debe completar o corregir la persona que propuso la playa?');if(message&&message.trim())updateProposal('needs_info',message.trim());});
+   }
+   box.appendChild(actions);
    list.appendChild(box);
   });
  }
