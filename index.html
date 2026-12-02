@@ -1326,6 +1326,12 @@ $('runManualTest').addEventListener('click',calculateManualTest);
     </form>
     <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
    </div>
+  </div>
+  <section id="myBeachProposals" style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
+   <h3 style="margin:0 0 8px;color:#145b50">Mis propuestas de playas</h3>
+   <p class="profile">Aquí puedes consultar el estado de tus propuestas y completar las que necesiten información.</p>
+   <div id="myBeachProposalsList" aria-live="polite"><p class="profile">Cargando tus propuestas…</p></div>
+  </section>
   </section>
   <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora.</p>
  `;
@@ -1355,6 +1361,48 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  const proposalForm=card.querySelector('#beachProposalForm');
  const proposalStatus=card.querySelector('#beachProposalStatus');
  const proposalSend=card.querySelector('#sendBeachProposal');
+ const myProposalsList=card.querySelector('#myBeachProposalsList');
+ let editingProposalId=null;
+ async function loadMyProposals(userId){
+  if(!myProposalsList)return;
+  myProposalsList.textContent='Cargando tus propuestas…';
+  const {data,error}=await client.from('beach_proposals')
+   .select('id,beach_name,municipality,province,autonomous_community,latitude,longitude,description,status,admin_message,created_at')
+   .eq('user_id',userId).order('created_at',{ascending:false});
+  if(error){myProposalsList.textContent='No se pudieron cargar tus propuestas: '+error.message;return;}
+  myProposalsList.replaceChildren();
+  if(!data||!data.length){const empty=document.createElement('p');empty.className='profile';empty.textContent='Todavía no has enviado ninguna propuesta.';myProposalsList.appendChild(empty);return;}
+  data.forEach(item=>{
+   const box=document.createElement('article');
+   box.style.cssText='background:#fff;border:1px solid #d5e2dc;border-radius:12px;padding:12px;margin:9px 0';
+   const title=document.createElement('strong');title.textContent=item.beach_name;box.appendChild(title);
+   const labels={pending:'Pendiente de revisión',needs_info:'Necesita información',approved:'Aprobada',rejected:'Rechazada'};
+   const state=document.createElement('p');state.className='profile';state.style.fontWeight='700';state.textContent='Estado: '+(labels[item.status]||item.status);box.appendChild(state);
+   if(item.admin_message){const message=document.createElement('p');message.className='notice';message.textContent='Mensaje de administración: '+item.admin_message;box.appendChild(message);}
+   if(item.status==='needs_info'){
+    const edit=document.createElement('button');edit.type='button';edit.textContent='Completar o corregir propuesta';edit.style.cssText='margin-top:8px;background:#176b50;padding:10px 12px';
+    edit.addEventListener('click',()=>{
+     editingProposalId=item.id;
+     proposalForm.elements.beach_name.value=item.beach_name||'';
+     proposalForm.elements.municipality.value=item.municipality||'';
+     proposalForm.elements.province.value=item.province||'';
+     proposalForm.elements.autonomous_community.value=item.autonomous_community||'';
+     proposalForm.elements.latitude.value=item.latitude??'';
+     proposalForm.elements.longitude.value=item.longitude??'';
+     proposalForm.elements.description.value=item.description||'';
+     proposalSend.textContent='Guardar cambios y reenviar';
+     proposalStatus.hidden=false;
+     proposalStatus.textContent='Estás corrigiendo esta propuesta. Al reenviarla volverá a Pendiente de revisión.';
+     proposalFields.hidden=false;
+     toggleProposal.setAttribute('aria-expanded','true');
+     toggleProposal.textContent='− Proponer una playa para SUP Fácil';
+     proposalForm.scrollIntoView({behavior:'smooth',block:'start'});
+    });
+    box.appendChild(edit);
+   }
+   myProposalsList.appendChild(box);
+  });
+ }
  const email=card.querySelector('#accountEmail');
  const password=card.querySelector('#accountPassword');
  const client=window.supabase.createClient(
@@ -1433,11 +1481,24 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    description:values.description.trim()||null,
    status:'pending'
   };
-  const {error}=await client.from('beach_proposals').insert(proposal);
+  let saveResult;
+  if(editingProposalId){
+   const {user}=session;
+   const {error}=await client.from('beach_proposals')
+    .update({...proposal,status:'pending',admin_message:null,updated_at:new Date().toISOString()})
+    .eq('id',editingProposalId).eq('user_id',user.id).eq('status','needs_info');
+   saveResult={error};
+  }else{
+   saveResult=await client.from('beach_proposals').insert(proposal);
+  }
   proposalSend.disabled=false;
-  if(error){proposalStatus.textContent='No se pudo enviar la propuesta: '+error.message;return;}
+  if(saveResult.error){proposalStatus.textContent='No se pudo guardar la propuesta: '+saveResult.error.message;return;}
+  const wasEditing=Boolean(editingProposalId);
+  editingProposalId=null;
   proposalForm.reset();
-  proposalStatus.textContent='¡Propuesta enviada! Queda pendiente de revisión por la administración.';
+  proposalSend.textContent='Enviar propuesta';
+  proposalStatus.textContent=wasEditing?'¡Propuesta corregida y reenviada! Vuelve a estar pendiente de revisión.':'¡Propuesta enviada! Queda pendiente de revisión por la administración.';
+  await loadMyProposals(session.user.id);
  });
  function renderSession(session){
   const user=session&&session.user;
@@ -1448,12 +1509,16 @@ $('runManualTest').addEventListener('click',calculateManualTest);
    showMessage('Sesión iniciada: '+(user.email||'cuenta de Google'),false);
    controls.hidden=true;
    signOut.hidden=false;
+   loadMyProposals(user.id);
   }else{
+   if(myProposalsList)myProposalsList.replaceChildren();
    showMessage('No has iniciado sesión. Puedes entrar o crear una cuenta.',false);
    controls.hidden=false;
    signOut.hidden=true;
    proposalForm.reset();
    proposalStatus.hidden=true;
+   editingProposalId=null;
+   proposalSend.textContent='Enviar propuesta';
   }
  }
  async function loadAdminAccess(user){
