@@ -1326,12 +1326,11 @@ $('runManualTest').addEventListener('click',calculateManualTest);
     </form>
     <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
    </div>
-  </div>
-  <section id="myBeachProposals" style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
+  </section>
+  <section id="myBeachProposals" hidden style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
    <h3 style="margin:0 0 8px;color:#145b50">Mis propuestas de playas</h3>
    <p class="profile">Aquí puedes consultar el estado de tus propuestas y completar las que necesiten información.</p>
    <div id="myBeachProposalsList" aria-live="polite"><p class="profile">Cargando tus propuestas…</p></div>
-  </section>
   </section>
   <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora.</p>
  `;
@@ -1350,6 +1349,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
  const proposalArea=card.querySelector('#beachProposalArea');
+ const myProposalsSection=card.querySelector('#myBeachProposals');
  const proposalFields=card.querySelector('#beachProposalFields');
  const toggleProposal=card.querySelector('#toggleBeachProposal');
  toggleProposal.addEventListener('click',()=>{
@@ -1505,6 +1505,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   adminCard.hidden=true;
   adminPanelContent.hidden=true;
   proposalArea.hidden=!user;
+  if(myProposalsSection)myProposalsSection.hidden=!user;
   if(user){
    showMessage('Sesión iniciada: '+(user.email||'cuenta de Google'),false);
    controls.hidden=true;
