@@ -1396,7 +1396,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
     await loadAdminProposals();
    };
    if(item.status==='pending'||item.status==='needs_info'){
-    makeAction('Aprobar','#176b50',()=>{if(confirm('¿Marcar «'+item.beach_name+'» como aprobada?'))updateProposal('approved',null);});
+    makeAction('Aprobar','#176b50',async()=>{if(!confirm('¿Aprobar «'+item.beach_name+'» e incorporarla al catálogo oficial de SUP Fácil?'))return;const {data:catalogId,error:approveError}=await client.rpc('approve_beach_proposal',{proposal_id:item.id});if(approveError){alert('No se pudo aprobar la propuesta: '+approveError.message);return;}alert('¡Propuesta aprobada e incorporada al catálogo oficial!');await loadAdminProposals();});
     makeAction('Rechazar','#a83232',()=>{const reason=prompt('Indica el motivo del rechazo:');if(reason&&reason.trim())updateProposal('rejected',reason.trim());});
     makeAction('Pedir información','#39785f',()=>{const message=prompt('¿Qué información debe completar o corregir la persona que propuso la playa?');if(message&&message.trim())updateProposal('needs_info',message.trim());});
     const infoButton=actions.lastElementChild;infoButton.style.color='#173a30';infoButton.style.border='1px solid #6f9b85';infoButton.style.fontWeight='700';infoButton.style.cursor='pointer';infoButton.style.opacity='1';
