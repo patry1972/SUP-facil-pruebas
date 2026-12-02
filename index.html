@@ -1311,9 +1311,10 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   </div>
   <button type="button" id="accountSignOut" hidden style="margin-top:10px">Cerrar sesión</button>
   <section id="beachProposalArea" hidden style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
-   <h3 style="margin:0 0 8px">🌊 Proponer una playa para SUP Fácil</h3>
-   <p class="profile">Envía una playa para que la administración revise los datos antes de incorporarla al catálogo compartido. Las playas que añadas solo para tu uso siguen siendo privadas en este dispositivo.</p>
-   <form id="beachProposalForm">
+   <details style="margin-top:4px">
+    <summary style="cursor:pointer;font-weight:700;color:#176b50;padding:8px 0">🌊 Proponer una playa para SUP Fácil</summary>
+    <p class="profile">Despliega este apartado cuando quieras enviar una playa para que la administración revise los datos antes de incorporarla al catálogo compartido. Las playas que añadas solo para tu uso siguen siendo privadas en este dispositivo.</p>
+    <form id="beachProposalForm">
     <div class="field"><label for="proposalBeachName">Nombre de la playa *</label><input id="proposalBeachName" name="beach_name" required maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
     <div class="field"><label for="proposalMunicipality">Municipio</label><input id="proposalMunicipality" name="municipality" maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
     <div class="field"><label for="proposalProvince">Provincia o isla *</label><input id="proposalProvince" name="province" required maxlength="120" placeholder="Ej. Málaga, Cádiz, Mallorca…" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
@@ -1322,8 +1323,9 @@ $('runManualTest').addEventListener('click',calculateManualTest);
     <div class="field"><label for="proposalLongitude">Longitud (opcional)</label><input id="proposalLongitude" name="longitude" type="number" step="any" min="-180" max="180" placeholder="Ej. -4.42" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
     <div class="field"><label for="proposalDescription">Información adicional</label><textarea id="proposalDescription" name="description" rows="3" maxlength="1000" placeholder="Accesos, zona, referencias o cualquier dato útil…" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></textarea></div>
     <button type="submit" id="sendBeachProposal">Enviar propuesta</button>
-   </form>
-   <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
+    </form>
+    <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
+   </details>
   </section>
   <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora.</p>
  `;
