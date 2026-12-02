@@ -1311,8 +1311,8 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   </div>
   <button type="button" id="accountSignOut" hidden style="margin-top:10px">Cerrar sesión</button>
   <section id="beachProposalArea" hidden style="margin-top:16px;border-top:1px solid #d5e2dc;padding-top:14px">
-   <details style="margin-top:4px">
-    <summary style="cursor:pointer;font-weight:700;color:#176b50;padding:8px 0">🌊 Proponer una playa para SUP Fácil</summary>
+   <button type="button" id="toggleBeachProposal" aria-expanded="false" style="width:100%;text-align:left;background:#e7f2ed;color:#145b50;border:1px solid #b8d2c5;padding:12px;border-radius:10px;font-weight:700;cursor:pointer">＋ Proponer una playa para SUP Fácil</button>
+   <div id="beachProposalFields" hidden style="margin-top:12px">
     <p class="profile">Despliega este apartado cuando quieras enviar una playa para que la administración revise los datos antes de incorporarla al catálogo compartido. Las playas que añadas solo para tu uso siguen siendo privadas en este dispositivo.</p>
     <form id="beachProposalForm">
     <div class="field"><label for="proposalBeachName">Nombre de la playa *</label><input id="proposalBeachName" name="beach_name" required maxlength="120" style="width:100%;padding:11px;border:1px solid #bdcec7;border-radius:10px;font:inherit"></div>
@@ -1325,7 +1325,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
     <button type="submit" id="sendBeachProposal">Enviar propuesta</button>
     </form>
     <p id="beachProposalStatus" class="notice" role="status" aria-live="polite" hidden style="margin-top:10px"></p>
-   </details>
+   </div>
   </section>
   <p class="profile" style="margin-top:12px">Tus favoritos y playas guardadas en este dispositivo se mantienen como hasta ahora.</p>
  `;
@@ -1344,6 +1344,14 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
  const proposalArea=card.querySelector('#beachProposalArea');
+ const proposalFields=card.querySelector('#beachProposalFields');
+ const toggleProposal=card.querySelector('#toggleBeachProposal');
+ toggleProposal.addEventListener('click',()=>{
+  const opening=proposalFields.hidden;
+  proposalFields.hidden=!opening;
+  toggleProposal.setAttribute('aria-expanded',String(opening));
+  toggleProposal.textContent=(opening?'−':'＋')+' Proponer una playa para SUP Fácil';
+ });
  const proposalForm=card.querySelector('#beachProposalForm');
  const proposalStatus=card.querySelector('#beachProposalStatus');
  const proposalSend=card.querySelector('#sendBeachProposal');
