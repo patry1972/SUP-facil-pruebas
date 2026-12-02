@@ -1318,10 +1318,11 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  adminCard.className='card';
  adminCard.id='adminAccessCard';
  adminCard.hidden=true;
- adminCard.innerHTML='<h2>🛠️ Administración</h2><p class="profile">Acceso reservado a la cuenta administradora de SUP Fácil.</p><button type="button" id="openAdminPanel">Abrir panel de administración</button><div id="adminPanelContent" class="notice" hidden style="margin-top:12px"><strong>Acceso de administradora confirmado.</strong><p>La zona privada está preparada. Las herramientas para revisar propuestas y gestionar el catálogo de playas se incorporarán en la siguiente fase, con permisos protegidos en la base de datos.</p></div>';
+ adminCard.innerHTML='<h2>🛠️ Administración</h2><p class="profile">Acceso reservado a la cuenta administradora de SUP Fácil.</p><button type="button" id="openAdminPanel">Abrir panel de administración</button><div id="adminPanelContent" class="notice" hidden style="margin-top:12px"><strong>Propuestas de playas</strong><p class="profile">Aquí aparecerán las propuestas enviadas por los usuarios.</p><button type="button" id="refreshBeachProposals" class="secondary" style="background:#e7f2ed;color:#145b50">Actualizar propuestas</button><div id="beachProposalsList" aria-live="polite" style="margin-top:12px">Pulsa «Actualizar propuestas» para consultar las propuestas.</div></div>';
  settings.insertBefore(adminCard,accountAccess||null);
  const adminPanelContent=adminCard.querySelector('#adminPanelContent');
- adminCard.querySelector('#openAdminPanel').addEventListener('click',()=>{adminPanelContent.hidden=!adminPanelContent.hidden;});
+ adminCard.querySelector('#openAdminPanel').addEventListener('click',()=>{adminPanelContent.hidden=!adminPanelContent.hidden;if(!adminPanelContent.hidden)loadAdminProposals();});
+ adminCard.querySelector('#refreshBeachProposals').addEventListener('click',loadAdminProposals);
  const status=card.querySelector('#accountStatus');
  const controls=card.querySelector('#accountControls');
  const signOut=card.querySelector('#accountSignOut');
@@ -1332,6 +1333,34 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   'sb_publishable_4H5yHrpz0BuROjGlNG3zlA_pnb48lnM'
  );
  const redirectUrl=window.location.origin+window.location.pathname;
+ async function loadAdminProposals(){
+  const list=adminCard.querySelector('#beachProposalsList');
+  list.textContent='Cargando propuestas…';
+  const {data,error}=await client.from('beach_proposals')
+   .select('id,beach_name,municipality,province,autonomous_community,latitude,longitude,description,status,admin_message,created_at,user_id')
+   .order('created_at',{ascending:false});
+  if(error){list.textContent='No se pudieron cargar las propuestas: '+error.message;return;}
+  list.replaceChildren();
+  if(!data||!data.length){const empty=document.createElement('p');empty.className='profile';empty.textContent='Todavía no hay propuestas de playas.';list.appendChild(empty);return;}
+  const counts={pending:0,needs_info:0,approved:0,rejected:0};
+  data.forEach(item=>{if(Object.prototype.hasOwnProperty.call(counts,item.status))counts[item.status]++;});
+  const summary=document.createElement('p');summary.className='profile';
+  summary.textContent='Pendientes: '+counts.pending+' · Necesitan información: '+counts.needs_info+' · Aprobadas: '+counts.approved+' · Rechazadas: '+counts.rejected;
+  list.appendChild(summary);
+  data.forEach(item=>{
+   const box=document.createElement('article');box.style.cssText='background:#fff;border:1px solid #d5e2dc;border-radius:12px;padding:12px;margin:10px 0';
+   const title=document.createElement('h3');title.style.cssText='margin:0 0 6px;font-size:17px';title.textContent=item.beach_name||'Propuesta sin nombre';box.appendChild(title);
+   const statusLabel={pending:'Pendiente',needs_info:'Necesita información',approved:'Aprobada',rejected:'Rechazada'}[item.status]||item.status;
+   const state=document.createElement('p');state.className='profile';state.style.fontWeight='700';state.textContent='Estado: '+statusLabel;box.appendChild(state);
+   const location=[item.municipality,item.province,item.autonomous_community].filter(Boolean).join(' · ');
+   if(location){const p=document.createElement('p');p.className='profile';p.textContent=location;box.appendChild(p);}
+   if(item.latitude!==null&&item.longitude!==null){const p=document.createElement('p');p.className='profile';p.textContent='Coordenadas: '+item.latitude+', '+item.longitude;box.appendChild(p);}
+   if(item.description){const p=document.createElement('p');p.textContent=item.description;box.appendChild(p);}
+   const date=document.createElement('p');date.className='profile';date.textContent='Enviada: '+(item.created_at?new Date(item.created_at).toLocaleString('es-ES'):'Fecha no disponible');box.appendChild(date);
+   if(item.admin_message){const msg=document.createElement('p');msg.className='profile';msg.textContent='Mensaje de administración: '+item.admin_message;box.appendChild(msg);}
+   list.appendChild(box);
+  });
+ }
  function showMessage(message,isError){
   status.textContent=message;
   status.style.background=isError?'#fff0ee':'#f1f6f3';
