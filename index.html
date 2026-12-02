@@ -1505,7 +1505,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   adminCard.hidden=true;
   adminPanelContent.hidden=true;
   proposalArea.hidden=!user;
-  if(myProposalsSection)myProposalsSection.hidden=!user;
+  if(myProposalsSection){myProposalsSection.hidden=!user;myProposalsSection.style.display=user?'block':'none';}
   if(user){
    showMessage('Sesión iniciada: '+(user.email||'cuenta de Google'),false);
    controls.hidden=true;
