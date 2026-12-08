@@ -1544,8 +1544,12 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  }
  function credentials(){
   const mail=email.value.trim(),pass=password.value;
-  if(!mail||!pass){showMessage('Escribe tu correo electrónico y tu contraseña.',true);return null;}
-  if(pass.length<6){showMessage('La contraseña debe tener al menos 6 caracteres.',true);return null;}
+  if(!mail||!pass){
+   showMessage('Para continuar, escribe primero tu correo electrónico y tu contraseña en los campos de arriba.',true);
+   (!mail?email:password).focus();
+   return null;
+  }
+  if(pass.length<6){showMessage('La contraseña debe tener al menos 6 caracteres.',true);password.focus();return null;}
   return {email:mail,password:pass};
  }
  card.querySelector('#accountSignIn').addEventListener('click',async()=>{
