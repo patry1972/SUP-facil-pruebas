@@ -1317,7 +1317,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   <div id="accountStatus" class="notice" role="status" aria-live="polite">Comprobando tu sesión…</div>
   <div id="accountControls">
    <div class="field"><label for="accountEmail">Correo electrónico</label><input id="accountEmail" type="email" autocomplete="email" placeholder="tu correo electrónico" style="width:100%;padding:12px;border:1px solid #bdcec7;border-radius:12px;font:inherit"></div>
-   <div class="field"><label for="accountPassword">Contraseña</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" style="width:100%;padding:12px;border:1px solid #bdcec7;border-radius:12px;font:inherit"></div>
+   <div class="field"><label for="accountPassword">Contraseña</label><input id="accountPassword" type="password" autocomplete="current-password" placeholder="Tu contraseña" style="width:100%;padding:12px;border:1px solid #bdcec7;border-radius:12px;font:inherit"><button type="button" id="toggleAccountPassword" aria-pressed="false" style="margin-top:7px;background:#e7f2ed;color:#145b50;border:1px solid #b8d2c5;padding:7px 12px;border-radius:9px;cursor:pointer">Mostrar contraseña</button></div>
    <button type="button" id="accountSignIn" style="margin:5px 0">Iniciar sesión</button>
    <button type="button" id="accountSignUp" class="secondary" style="margin:5px 0;background:#e7f2ed;color:#145b50">Crear cuenta con correo</button>
    <button type="button" id="accountGoogle" class="secondary" style="margin:5px 0;background:#e7f2ed;color:#145b50">Continuar con Google</button>
@@ -1421,6 +1421,13 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  }
  const email=card.querySelector('#accountEmail');
  const password=card.querySelector('#accountPassword');
+ const togglePassword=card.querySelector('#toggleAccountPassword');
+ togglePassword.addEventListener('click',()=>{
+  const visible=password.type==='password';
+  password.type=visible?'text':'password';
+  togglePassword.textContent=visible?'Ocultar contraseña':'Mostrar contraseña';
+  togglePassword.setAttribute('aria-pressed',String(visible));
+ });
  const client=window.supabase.createClient(
   'https://kjlfbrccgptmrvrosslh.supabase.co',
   'sb_publishable_4H5yHrpz0BuROjGlNG3zlA_pnb48lnM'
