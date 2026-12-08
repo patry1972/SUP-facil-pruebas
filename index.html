@@ -508,7 +508,7 @@ async function searchOtherBeach(){
    const response=await fetch(url,{headers:{'Accept-Language':'es'}});
    if(response.ok){
     const data=await response.json();
-    const beachWords=/\\b(beach|plage|playa|strand|spiaggia|praia|plage des|plage de|plage du)\\b/i;
+    const beachWords=/\b(beach|plage|playa|strand|spiaggia|praia)\b/i;
     const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
     items=(data||[]).filter(x=>{
      const tags=x.extratags||{}, cls=String(x.class||'').toLowerCase(), type=String(x.type||'').toLowerCase();
