@@ -378,7 +378,7 @@ try{const details=JSON.parse(localStorage.getItem(FAVORITE_DETAILS_KEY)||'{}');i
 try{const savedFavorites=JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY)||'[]');if(Array.isArray(savedFavorites)){favoriteBeaches=[...new Set(savedFavorites.filter(n=>typeof n==='string').map(n=>cleanLegacyBeachName(n)).filter(n=>beaches[n]||favoriteBeachDetails[n]))];localStorage.setItem(FAVORITES_STORAGE_KEY,JSON.stringify(favoriteBeaches));}}catch(e){}
 // Las playas guardadas por el usuario se cargan después del primer listado; reconstruimos ahora el selector para incluirlas.
 rebuildBeachSelect(sel.value);
-function saveFavoriteBeaches(){Object.keys(favoriteBeachDetails).forEach(n=>{if(!BUILT_IN_BEACH_NAMES.has(n))autoArrowBeachNames.add(n);});try{localStorage.setItem(FAVORITES_STORAGE_KEY,JSON.stringify(favoriteBeaches));localStorage.setItem(FAVORITE_DETAILS_KEY,JSON.stringify(favoriteBeachDetails));const added=JSON.parse(localStorage.getItem(ADDED_BEACHES_KEY)||'{}');Object.entries(favoriteBeachDetails).forEach(([n,v])=>{if(v&&Array.isArray(v.coords))added[n]={coords:v.coords,profile:v.profile||beaches[n],province:v.province||beachProvince[n]||'Guardada por ti'};});localStorage.setItem(ADDED_BEACHES_KEY,JSON.stringify(added));}catch(e){statusMessage('El navegador no ha permitido guardar los favoritos. Comprueba el espacio y los permisos de almacenamiento.');}}
+function saveFavoriteBeaches(){Object.keys(favoriteBeachDetails).forEach(n=>{if(!BUILT_IN_BEACH_NAMES.has(n))autoArrowBeachNames.add(n);});try{localStorage.setItem(FAVORITES_STORAGE_KEY,JSON.stringify(favoriteBeaches));localStorage.setItem(FAVORITE_DETAILS_KEY,JSON.stringify(favoriteBeachDetails));const added=JSON.parse(localStorage.getItem(ADDED_BEACHES_KEY)||'{}');Object.entries(favoriteBeachDetails).forEach(([n,v])=>{if(v&&Array.isArray(v.coords))added[n]={coords:v.coords,profile:v.profile||beaches[n],province:v.province||beachProvince[n]||'Guardada por ti'};});localStorage.setItem(ADDED_BEACHES_KEY,JSON.stringify(added));document.dispatchEvent(new CustomEvent('supfacil-favorites-changed',{detail:{favorites:favoriteBeaches.slice(),details:JSON.parse(JSON.stringify(favoriteBeachDetails))}}));}catch(e){statusMessage('El navegador no ha permitido guardar los favoritos. Comprueba el espacio y los permisos de almacenamiento.');}}
 function favoriteMarkerIcon(){
  return L.divIcon({className:'favorite-beach-marker',html:'<span style="display:block;color:#ffdf00;font-size:38px;line-height:38px;font-family:Arial,sans-serif;-webkit-text-stroke:1px #7a4b00;text-shadow:0 0 3px #fff,0 0 7px #ffb700,0 2px 3px #243b45">★</span>',iconSize:[38,38],iconAnchor:[19,19]});
 }
@@ -418,6 +418,34 @@ function renderFavoritesPicker(){
  if(!favoriteBeaches.length){const empty=document.createElement('p');empty.className='notice';empty.textContent='Todavía no tienes playas favoritas.';panel.appendChild(empty);}
  picker.append(toggle,panel);toggle.setAttribute('aria-expanded','false');
 }
+document.addEventListener('supfacil-favorites-loaded',event=>{
+ const payload=event.detail||{},rows=Array.isArray(payload.rows)?payload.rows:[];
+ favoriteBeaches=[];favoriteBeachDetails={};
+ rows.forEach(row=>{
+  const name=typeof row.beach_name==='string'?cleanLegacyBeachName(row.beach_name):'';
+  if(!name)return;
+  favoriteBeaches.push(name);
+  const details=row.beach_details&&typeof row.beach_details==='object'?row.beach_details:{};
+  if(Object.keys(details).length)favoriteBeachDetails[name]=details;
+  if(Array.isArray(details.coords)&&details.coords.length===2&&details.coords.every(Number.isFinite)){
+   beaches[name]=details.profile||{note:'Playa guardada por ti · pendiente de validar',detail:'Ubicación añadida desde el buscador. Comprueba las condiciones reales antes de decidir.',risk:1};
+   beachCoords[name]=details.coords;
+   beachProvince[name]=details.province||'';
+  }
+ });
+ favoriteBeaches=[...new Set(favoriteBeaches)];
+ try{
+  localStorage.setItem(FAVORITES_STORAGE_KEY,JSON.stringify(favoriteBeaches));
+  localStorage.setItem(FAVORITE_DETAILS_KEY,JSON.stringify(favoriteBeachDetails));
+  const added=JSON.parse(localStorage.getItem(ADDED_BEACHES_KEY)||'{}');
+  Object.entries(favoriteBeachDetails).forEach(([name,details])=>{
+   if(details&&Array.isArray(details.coords))added[name]={coords:details.coords,profile:details.profile||beaches[name],province:details.province||beachProvince[name]||'Guardada por ti'};
+  });
+  localStorage.setItem(ADDED_BEACHES_KEY,JSON.stringify(added));
+ }catch(e){}
+ rebuildBeachSelect(sel.value);
+ refreshFavoriteControls();
+});
 function refreshFavoriteControls(){
  const list=$('favoriteBeaches'),button=$('toggleFavorite'),selected=sel.value;
  list.innerHTML='';
@@ -1432,6 +1460,68 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   'https://kjlfbrccgptmrvrosslh.supabase.co',
   'sb_publishable_4H5yHrpz0BuROjGlNG3zlA_pnb48lnM'
  );
+ const FAVORITES_OWNER_KEY='supfacil_favorites_owner_v1';
+ let favoriteSyncUserId=null,favoriteSyncReady=false,favoriteSyncLoadingUserId=null;
+ let favoriteSyncQueue=Promise.resolve();
+ function readLocalFavorites(){
+  let names=[],details={};
+  try{const parsed=JSON.parse(localStorage.getItem(FAVORITES_STORAGE_KEY)||'[]');if(Array.isArray(parsed))names=parsed.filter(n=>typeof n==='string');}catch(e){}
+  try{const parsed=JSON.parse(localStorage.getItem(FAVORITE_DETAILS_KEY)||'{}');if(parsed&&typeof parsed==='object')details=parsed;}catch(e){}
+  return names.map(name=>({beach_name:name,beach_details:details[name]||{}}));
+ }
+ async function syncFavoritesForUser(user){
+  const userId=user&&user.id;
+  if(!userId){if(favoriteSyncUserId){favoriteSyncUserId=null;favoriteSyncReady=false;document.dispatchEvent(new CustomEvent('supfacil-favorites-loaded',{detail:{rows:[]}}));}return;}
+  if(favoriteSyncUserId===userId&&favoriteSyncReady)return;
+  if(favoriteSyncLoadingUserId===userId)return;
+  favoriteSyncLoadingUserId=userId;favoriteSyncReady=false;
+  try{
+   const {data,error}=await client.from('user_favorite_beaches').select('beach_name,beach_details').eq('user_id',userId);
+   if(error)throw error;
+   const owner=localStorage.getItem(FAVORITES_OWNER_KEY);
+   const mayMergeLocal=!owner||owner===userId;
+   const merged=new Map((data||[]).map(row=>[row.beach_name,{beach_name:row.beach_name,beach_details:row.beach_details||{}}]));
+   if(mayMergeLocal){
+    readLocalFavorites().forEach(row=>merged.set(row.beach_name,row));
+    const rows=[...merged.values()];
+    if(rows.length){
+     const {error:saveError}=await client.from('user_favorite_beaches').upsert(rows.map(row=>({...row,user_id:userId,updated_at:new Date().toISOString()})),{onConflict:'user_id,beach_name'});
+     if(saveError)throw saveError;
+    }
+   }
+   const finalRows=[...merged.values()];
+   localStorage.setItem(FAVORITES_OWNER_KEY,userId);
+   favoriteSyncUserId=userId;favoriteSyncReady=true;
+   document.dispatchEvent(new CustomEvent('supfacil-favorites-loaded',{detail:{rows:finalRows}}));
+  }catch(error){
+   favoriteSyncUserId=userId;favoriteSyncReady=false;
+   showMessage('No se pudieron cargar tus favoritos de la cuenta: '+error.message,true);
+  }finally{if(favoriteSyncLoadingUserId===userId)favoriteSyncLoadingUserId=null;}
+ }
+ document.addEventListener('supfacil-favorites-changed',event=>{
+  const userId=favoriteSyncUserId;
+  if(!userId||!favoriteSyncReady)return;
+  const detail=event.detail||{},names=Array.isArray(detail.favorites)?detail.favorites:[];
+  const details=detail.details&&typeof detail.details==='object'?detail.details:{};
+  favoriteSyncQueue=favoriteSyncQueue.then(async()=>{
+   if(favoriteSyncUserId!==userId||!favoriteSyncReady)return;
+   if(names.length){
+    const rows=names.map(name=>({user_id:userId,beach_name:name,beach_details:details[name]||{},updated_at:new Date().toISOString()}));
+    const {error}=await client.from('user_favorite_beaches').upsert(rows,{onConflict:'user_id,beach_name'});
+    if(error)throw error;
+   }
+   const {data,error}=await client.from('user_favorite_beaches').select('beach_name').eq('user_id',userId);
+   if(error)throw error;
+   const keep=new Set(names);
+   for(const row of (data||[])){
+    if(!keep.has(row.beach_name)){
+     const {error:deleteError}=await client.from('user_favorite_beaches').delete().eq('user_id',userId).eq('beach_name',row.beach_name);
+     if(deleteError)throw deleteError;
+    }
+   }
+  }).catch(error=>showMessage('No se pudieron sincronizar los favoritos: '+error.message,true));
+ });
+
  const redirectUrl=window.location.origin+window.location.pathname;
  async function loadAdminProposals(){
   const list=adminCard.querySelector('#beachProposalsList');
@@ -1604,13 +1694,14 @@ $('runManualTest').addEventListener('click',calculateManualTest);
  });
  client.auth.onAuthStateChange((_event,session)=>{
   renderSession(session);
-  setTimeout(()=>loadAdminAccess(session&&session.user),0);
+  setTimeout(()=>{loadAdminAccess(session&&session.user);syncFavoritesForUser(session&&session.user);},0);
  });
  client.auth.getSession().then(async({data,error})=>{
   if(error)showMessage('No se pudo comprobar la sesión: '+error.message,true);
   else{
    renderSession(data.session);
    await loadAdminAccess(data.session&&data.session.user);
+   await syncFavoritesForUser(data.session&&data.session.user);
   }
  });
 })();
