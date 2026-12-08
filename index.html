@@ -496,7 +496,7 @@ function showMapBeachFallback(results){
 }
 async function searchOtherBeach(){
  const input=$('otherBeachQuery'), results=$('otherBeachResults'), button=$('searchOtherBeach');
- const query=input.value.trim();
+ const query=input.value.trim().replace(/\\bspaggia\\b/gi,'spiaggia');
  if(!query){results.innerHTML='<p class="notice">Escribe el nombre de la playa y, si puedes, la localidad o provincia.</p>';return;}
  button.disabled=true;results.innerHTML='<p class="notice">Buscando playas y lugares cercanos…</p>';
  try{
