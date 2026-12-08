@@ -496,52 +496,59 @@ function showMapBeachFallback(results){
 }
 async function searchOtherBeach(){
  const input=$('otherBeachQuery'), results=$('otherBeachResults'), button=$('searchOtherBeach');
- const query=input.value.trim().replace(/\\bspaggia\\b/gi,'spiaggia');
- if(!query){results.innerHTML='<p class="notice">Escribe el nombre de la playa y, si puedes, la localidad o provincia.</p>';return;}
- button.disabled=true;results.innerHTML='<p class="notice">Buscando playas y lugares cercanos…</p>';
+ const originalQuery=input.value.trim();
+ if(!originalQuery){results.innerHTML='<p class="notice">Escribe el nombre de la playa y, si puedes, la localidad o provincia.</p>';return;}
+ button.disabled=true;results.innerHTML='<p class="notice">Buscando playas y nombres parecidos…</p>';
  try{
-  let items=[];
-  // Buscar por nombre en OpenStreetMap y aceptar distintas etiquetas de playa/costa.
-  // Se excluyen expresamente localidades y divisiones administrativas del interior.
-  try{
-   const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(query);
-   const response=await fetch(url,{headers:{'Accept-Language':'es'}});
-   if(response.ok){
-    const data=await response.json();
-    const beachWords=/\b(beach|plage|playa|strand|spiaggia|praia)\b/i;
-    const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
-    items=(data||[]).filter(x=>{
-     const tags=x.extratags||{}, cls=String(x.class||'').toLowerCase(), type=String(x.type||'').toLowerCase();
-     const namedAsBeach=beachWords.test(String(x.name||''))||beachWords.test(String(x.display_name||'').split(',')[0]);
-     const taggedBeach=(String(tags.natural||'').toLowerCase()==='beach')
-       ||String(tags.leisure||'').toLowerCase()==='beach'
-       ||(cls==='natural'&&['beach','coastline','bay','cape'].includes(type));
-     const clearlyInlandPlace=(cls==='place'&&excludedTypes.has(type))||cls==='boundary';
-     return !clearlyInlandPlace&&(namedAsBeach||taggedBeach)
-       &&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon));
-    }).map(x=>({
+  const normalized=originalQuery.replace(/\bspaggia\b/gi,'spiaggia').replace(/\s+/g,' ').trim();
+  const variants=[normalized];
+  // Segunda oportunidad: buscar el nombre propio sin la palabra playa en el idioma local.
+  const withoutBeachWord=normalized.replace(/\b(spiaggia|spaggia|plage|beach|playa|strand|praia|spiagge)\b/gi,' ').replace(/\b(di|de|du|des|del|da|the|of)\b/gi,' ').replace(/\s+/g,' ').trim();
+  if(withoutBeachWord&&withoutBeachWord.toLowerCase()!==normalized.toLowerCase())variants.push(withoutBeachWord);
+  if(withoutBeachWord)variants.push('spiaggia '+withoutBeachWord);
+  let raw=[];
+  for(const q of [...new Set(variants)]){
+   try{
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(q);
+    const response=await fetch(url,{headers:{'Accept-Language':'it,fr,en,es'}});
+    if(response.ok){const data=await response.json();raw=raw.concat(data||[]);}
+   }catch(e){}
+  }
+  const beachWords=/\b(beach|plage|playa|strand|spiaggia|spiagge|praia)\b/i;
+  const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
+  const seen=new Set(), items=[];
+  raw.forEach(x=>{
+   const tags=x.extratags||{}, cls=String(x.class||'').toLowerCase(), type=String(x.type||'').toLowerCase();
+   const namedAsBeach=beachWords.test(String(x.name||''))||beachWords.test(String(x.display_name||'').split(',')[0]);
+   const taggedBeach=String(tags.natural||'').toLowerCase()==='beach'
+    ||String(tags.leisure||'').toLowerCase()==='beach'
+    ||(cls==='natural'&&['beach','coastline','bay','cape'].includes(type));
+   const clearlyInlandPlace=(cls==='place'&&excludedTypes.has(type))||cls==='boundary';
+   if(!clearlyInlandPlace&&(namedAsBeach||taggedBeach)&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))){
+    const key=String(x.osm_type||'')+':'+String(x.osm_id||'')+':'+String(x.lat)+':'+String(x.lon);
+    if(!seen.has(key)){seen.add(key);items.push({
      name:x.name||String(x.display_name||'Playa').split(',')[0],
      admin1:(x.address&&(x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
      country:(x.address&&x.address.country)||'',
      latitude:Number(x.lat),longitude:Number(x.lon),
      label:x.display_name||x.name||'Playa encontrada',
      source:'OpenStreetMap'
-    }));
+    });}
    }
-  }catch(e){}
+  });
   if(!items.length){
-   results.innerHTML='<p class="notice">No hemos encontrado una playa con ese nombre. Prueba a escribir el nombre local de la playa (por ejemplo, «Plage de …») o una localidad costera cercana.</p>';
+   results.innerHTML='<p class="notice">No hemos encontrado coincidencias suficientemente fiables. Prueba con el nombre de la playa y añade la localidad o región costera si la conoces.</p>';
    return;
   }
-  results.innerHTML='<p class="profile">Elige la playa que corresponda y comprueba la localidad y el país antes de seleccionarla.</p>';
+  results.innerHTML='<p class="profile">Hemos buscado también nombres parecidos. Comprueba el nombre, la localidad y el país antes de elegir.</p>';
   items.forEach(item=>{
    const label=item.label||[item.name,item.admin1,item.country].filter(Boolean).join(', ');
    const choice=document.createElement('button');choice.type='button';choice.className='secondary';choice.style.cssText='background:#e7f2ed;color:#145b50;border:1px solid #c7ddd3;text-align:left;margin:0;padding:11px;font-size:14px';
    choice.textContent=label;
    choice.addEventListener('click',()=>{
     let name=item.name||String(item.label||'Ubicación encontrada').split(',')[0];
-    const genericBeachName=/^(la\s+)?(playa|beach|plage|strand|spiaggia|praia)(\s+(de|del|da|di|du|of|the)\s+.+)?$/i.test(String(name).trim());
-    if(genericBeachName){results.innerHTML='<p class="notice">Este resultado no tiene un nombre de playa suficientemente concreto (aparece como «'+String(name).replace(/[<>]/g,'')+'»). No lo hemos guardado para evitar añadir una ubicación equivocada. Busca el nombre de la playa o selecciónala en el mapa y escribe su nombre.</p><button type="button" id="chooseBeachOnMap" class="secondary" style="margin-top:8px">📍 Elegir playa en el mapa</button>';const mapChoice=$('chooseBeachOnMap');if(mapChoice)mapChoice.addEventListener('click',()=>{const mapSection=$('beachmap');if(mapSection)mapSection.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>{if($('addBeach'))$('addBeach').click();},250);});return;}
+    const genericBeachName=/^(la\s+)?(playa|beach|plage|strand|spiaggia|spiagge|praia)(\s+(de|del|da|di|du|of|the)\s+.+)?$/i.test(String(name).trim());
+    if(genericBeachName){results.innerHTML='<p class="notice">Este resultado no tiene un nombre de playa suficientemente concreto. No lo hemos guardado para evitar añadir una ubicación equivocada. Busca el nombre completo o selecciónala en el mapa y escribe su nombre.</p>';return;}
     if(beaches[name]&&beachCoords[name]&&(Math.abs(beachCoords[name][0]-item.latitude)>.01||Math.abs(beachCoords[name][1]-item.longitude)>.01))name+=' ('+[item.admin1,item.country].filter(Boolean).join(', ')+')';
     const isSpain=/^(españa|spain)$/i.test(String(item.country||'').trim());
     let province='';
@@ -550,12 +557,9 @@ async function searchOtherBeach(){
      const enteredProvince=detected||prompt('No he podido confirmar la provincia de esta playa. Indica su provincia o isla para clasificarla correctamente (por ejemplo, Cádiz o Mallorca):','');
      province=normalizedProvince(enteredProvince);
      if(!province||!provinceToCommunity[province]){results.innerHTML='<p class="notice">No se ha guardado la playa: necesitamos confirmar una provincia o isla española válida.</p>';return;}
-    }else{
-     province=[item.admin1,item.country].filter(Boolean).join(' · ')||'Ubicación internacional';
-    }
+    }else{province=[item.admin1,item.country].filter(Boolean).join(' · ')||'Ubicación internacional';}
     beaches[name]={note:'Playa localizada · pendiente de validar',detail:'Ubicación encontrada mediante búsqueda geográfica. La orientación, la exposición, las corrientes, la marea y la dificultad de entrada/salida aún no están verificadas. La valoración es orientativa y prudente: comprueba las condiciones reales desde la orilla.',risk:1};
     beachCoords[name]=[item.latitude,item.longitude];beachProvince[name]=province;
-    // Toda playa nueva entra en el sistema automático, sin alterar el catálogo existente.
     if(!BUILT_IN_BEACH_NAMES.has(name))autoArrowBeachNames.add(name);
     try{const added=JSON.parse(localStorage.getItem(ADDED_BEACHES_KEY)||'{}');added[name]={coords:beachCoords[name].slice(),profile:beaches[name],province:beachProvince[name]};localStorage.setItem(ADDED_BEACHES_KEY,JSON.stringify(added));}catch(e){}
     if(mapReady&&beachMap){refreshMarker(name);}
