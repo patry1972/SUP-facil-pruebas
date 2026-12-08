@@ -501,19 +501,24 @@ async function searchOtherBeach(){
  button.disabled=true;results.innerHTML='<p class="notice">Buscando playas y lugares cercanos…</p>';
  try{
   let items=[];
-  // Buscar únicamente elementos que OpenStreetMap identifica expresamente como playas.
-  // No usar geocodificadores de poblaciones: podrían devolver lugares del interior.
+  // Buscar por nombre en OpenStreetMap y aceptar distintas etiquetas de playa/costa.
+  // Se excluyen expresamente localidades y divisiones administrativas del interior.
   try{
    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(query);
    const response=await fetch(url,{headers:{'Accept-Language':'es'}});
    if(response.ok){
     const data=await response.json();
+    const beachWords=/\\b(beach|plage|playa|strand|spiaggia|praia|plage des|plage de|plage du)\\b/i;
+    const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
     items=(data||[]).filter(x=>{
-     const tags=x.extratags||{};
-     const isBeach=(String(x.class||'').toLowerCase()==='natural'&&String(x.type||'').toLowerCase()==='beach')
-       ||String(tags.natural||'').toLowerCase()==='beach'
-       ||String(tags.leisure||'').toLowerCase()==='beach';
-     return isBeach&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon));
+     const tags=x.extratags||{}, cls=String(x.class||'').toLowerCase(), type=String(x.type||'').toLowerCase();
+     const namedAsBeach=beachWords.test(String(x.name||''))||beachWords.test(String(x.display_name||'').split(',')[0]);
+     const taggedBeach=(String(tags.natural||'').toLowerCase()==='beach')
+       ||String(tags.leisure||'').toLowerCase()==='beach'
+       ||(cls==='natural'&&['beach','coastline','bay','cape'].includes(type));
+     const clearlyInlandPlace=(cls==='place'&&excludedTypes.has(type))||cls==='boundary';
+     return !clearlyInlandPlace&&(namedAsBeach||taggedBeach)
+       &&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon));
     }).map(x=>({
      name:x.name||String(x.display_name||'Playa').split(',')[0],
      admin1:(x.address&&(x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
@@ -525,10 +530,10 @@ async function searchOtherBeach(){
    }
   }catch(e){}
   if(!items.length){
-   results.innerHTML='<p class="notice">No hemos encontrado playas identificadas en esa zona. Para evitar mostrar localidades del interior, solo enseñamos resultados que OpenStreetMap identifica expresamente como playas. Prueba con el nombre de una playa o una localidad costera cercana.</p>';
+   results.innerHTML='<p class="notice">No hemos encontrado una playa con ese nombre. Prueba a escribir el nombre local de la playa (por ejemplo, «Plage de …») o una localidad costera cercana.</p>';
    return;
   }
-  results.innerHTML='<p class="profile">Estos resultados están identificados como playas en OpenStreetMap. Elige la que corresponda.</p>';
+  results.innerHTML='<p class="profile">Elige la playa que corresponda y comprueba la localidad y el país antes de seleccionarla.</p>';
   items.forEach(item=>{
    const label=item.label||[item.name,item.admin1,item.country].filter(Boolean).join(', ');
    const choice=document.createElement('button');choice.type='button';choice.className='secondary';choice.style.cssText='background:#e7f2ed;color:#145b50;border:1px solid #c7ddd3;text-align:left;margin:0;padding:11px;font-size:14px';
