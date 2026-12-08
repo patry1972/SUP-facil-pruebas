@@ -547,7 +547,7 @@ async function searchOtherBeach(){
    choice.textContent=label;
    choice.addEventListener('click',()=>{
     let name=item.name||String(item.label||'Ubicación encontrada').split(',')[0];
-    const genericBeachName=/^(la\s+)?(playa|beach|plage|strand|spiaggia|spiagge|praia)(\s+(de|del|da|di|du|of|the)\s+.+)?$/i.test(String(name).trim());
+    const genericBeachName=/^(la\s+)?(playa|beach|plage|strand|spiaggia|spiagge|praia)$/i.test(String(name).trim());
     if(genericBeachName){results.innerHTML='<p class="notice">Este resultado no tiene un nombre de playa suficientemente concreto. No lo hemos guardado para evitar añadir una ubicación equivocada. Busca el nombre completo o selecciónala en el mapa y escribe su nombre.</p>';return;}
     if(beaches[name]&&beachCoords[name]&&(Math.abs(beachCoords[name][0]-item.latitude)>.01||Math.abs(beachCoords[name][1]-item.longitude)>.01))name+=' ('+[item.admin1,item.country].filter(Boolean).join(', ')+')';
     const isSpain=/^(españa|spain)$/i.test(String(item.country||'').trim());
