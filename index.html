@@ -501,36 +501,34 @@ async function searchOtherBeach(){
  button.disabled=true;results.innerHTML='<p class="notice">Buscando playas y lugares cercanos…</p>';
  try{
   let items=[];
-  // Primero buscar en OpenStreetMap, que incluye playas y puntos de interés; Open-Meteo suele buscar poblaciones.
+  // Buscar únicamente elementos que OpenStreetMap identifica expresamente como playas.
+  // No usar geocodificadores de poblaciones: podrían devolver lugares del interior.
   try{
-   const q=query;
-   const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&q='+encodeURIComponent(q);
+   const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(query);
    const response=await fetch(url,{headers:{'Accept-Language':'es'}});
    if(response.ok){
     const data=await response.json();
-    items=(data||[]).filter(x=>Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))).map(x=>({
-     name:x.name||String(x.display_name||'Ubicación').split(',')[0],
+    items=(data||[]).filter(x=>{
+     const tags=x.extratags||{};
+     const isBeach=(String(x.class||'').toLowerCase()==='natural'&&String(x.type||'').toLowerCase()==='beach')
+       ||String(tags.natural||'').toLowerCase()==='beach'
+       ||String(tags.leisure||'').toLowerCase()==='beach';
+     return isBeach&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon));
+    }).map(x=>({
+     name:x.name||String(x.display_name||'Playa').split(',')[0],
      admin1:(x.address&&(x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
      country:(x.address&&x.address.country)||'',
      latitude:Number(x.lat),longitude:Number(x.lon),
-     label:x.display_name||x.name||'Ubicación encontrada',
+     label:x.display_name||x.name||'Playa encontrada',
      source:'OpenStreetMap'
     }));
    }
   }catch(e){}
-  // Si el buscador de playas no encuentra nada, probar el geocodificador de Open-Meteo.
   if(!items.length){
-   const response=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(query)+'&count=8&language=es&format=json');
-   if(!response.ok)throw new Error('El buscador no está disponible ahora.');
-   const data=await response.json();
-   items=(data.results||[]).filter(x=>Number.isFinite(x.latitude)&&Number.isFinite(x.longitude)).map(x=>({
-    name:x.name,admin1:x.admin2||x.admin1||'',country:x.country||'',latitude:x.latitude,longitude:x.longitude,
-    label:[x.name,x.admin2,x.admin1,x.country].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', '),
-    source:'Open-Meteo'
-   }));
+   results.innerHTML='<p class="notice">No hemos encontrado playas identificadas en esa zona. Para evitar mostrar localidades del interior, solo enseñamos resultados que OpenStreetMap identifica expresamente como playas. Prueba con el nombre de una playa o una localidad costera cercana.</p>';
+   return;
   }
-  if(!items.length){showMapBeachFallback(results);return;}
-  results.innerHTML='<p class="profile">Elige el resultado que corresponda a la playa. Comprueba el municipio antes de seleccionarlo.</p>';
+  results.innerHTML='<p class="profile">Estos resultados están identificados como playas en OpenStreetMap. Elige la que corresponda.</p>';
   items.forEach(item=>{
    const label=item.label||[item.name,item.admin1,item.country].filter(Boolean).join(', ');
    const choice=document.createElement('button');choice.type='button';choice.className='secondary';choice.style.cssText='background:#e7f2ed;color:#145b50;border:1px solid #c7ddd3;text-align:left;margin:0;padding:11px;font-size:14px';
