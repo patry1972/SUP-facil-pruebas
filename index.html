@@ -522,7 +522,7 @@ async function searchOtherBeach(){
   let raw=[];
   for(const q of [...new Set(variants)]){
    try{
-    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(q);
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&namedetails=1&accept-language=es&limit=20&q='+encodeURIComponent(q);
     const response=await fetch(url,{headers:{'Accept-Language':'es,ca,gl,eu,en'}});
     if(response.ok){const data=await response.json();raw=raw.concat(data||[]);}
    }catch(e){}
@@ -576,11 +576,11 @@ async function searchOtherBeach(){
    if(!clearlyInlandPlace&&(namedAsBeach||namedAsCove||taggedBeach)&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))){
     const key=String(x.osm_type||'')+':'+String(x.osm_id||'')+':'+String(x.lat)+':'+String(x.lon);
     if(!seen.has(key)){seen.add(key);items.push({
-     name:(tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),
+     name:((x.namedetails&&(x.namedetails['name:es']||x.namedetails['official_name:es']))||tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),
      admin1:(x.address&&(x.address['state:es']||x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
      country:(x.address&&((x.address.country_code||'').toLowerCase()==='es'?'España':(x.address['country:es']||x.address.country)))||'',
      latitude:Number(x.lat),longitude:Number(x.lon),
-     label:[(tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),(x.address&&(x.address['state:es']||x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',(x.address&&((x.address.country_code||'').toLowerCase()==='es'?'España':(x.address['country:es']||x.address.country)))||''].filter(Boolean).join(', '),
+     label:[((x.namedetails&&(x.namedetails['name:es']||x.namedetails['official_name:es']))||tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),(x.address&&(x.address['state:es']||x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',(x.address&&((x.address.country_code||'').toLowerCase()==='es'?'España':(x.address['country:es']||x.address.country)))||''].filter(Boolean).join(', '),
      source:'OpenStreetMap'
     });}
    }
