@@ -523,7 +523,7 @@ async function searchOtherBeach(){
   for(const q of [...new Set(variants)]){
    try{
     const url='https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=20&q='+encodeURIComponent(q);
-    const response=await fetch(url,{headers:{'Accept-Language':'it,fr,en,es'}});
+    const response=await fetch(url,{headers:{'Accept-Language':'es,ca,gl,eu,en'}});
     if(response.ok){const data=await response.json();raw=raw.concat(data||[]);}
    }catch(e){}
   }
@@ -545,7 +545,7 @@ async function searchOtherBeach(){
        const tags=el.tags||{}, center=el.center||{};
        const lat=el.lat??center.lat, lon=el.lon??center.lon;
        if(!Number.isFinite(Number(lat))||!Number.isFinite(Number(lon)))return;
-       const name=tags.name||tags['name:es']||tags.alt_name||tags.official_name;
+       const name=tags['name:es']||tags.name||tags['official_name:es']||tags.official_name||tags.alt_name;
        if(!name)return;
        const cls=tags.natural?'natural':(tags.place?'place':(tags.leisure?'leisure':'other'));
        const type=tags.natural||tags.place||tags.leisure||'';
