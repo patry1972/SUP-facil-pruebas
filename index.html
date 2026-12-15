@@ -508,6 +508,17 @@ async function searchOtherBeach(){
   const withoutBeachWord=normalized.replace(/\b(spiaggia|spaggia|plage|beach|playa|strand|praia|spiagge)\b/gi,' ').replace(/\b(di|de|du|des|del|da|the|of)\b/gi,' ').replace(/\s+/g,' ').trim();
   if(withoutBeachWord&&withoutBeachWord.toLowerCase()!==normalized.toLowerCase())variants.push(withoutBeachWord);
   if(withoutBeachWord)variants.push('spiaggia '+withoutBeachWord);
+  // Las calas pueden tener nombres repetidos; añadir contexto geográfico
+  // ayuda a que Murcia no quede desplazada por homónimos de otras provincias.
+  if(/\b(cala|calas|caleta|caletas|cove|coves)\b/i.test(normalized)){
+   const hasMurcia=/\b(murcia|cartagena|aguilas|águilas|mazarron|mazarrón)\b/i.test(normalized);
+   if(!hasMurcia){
+    variants.push(normalized+' Cartagena Murcia Spain');
+    variants.push(normalized+' Murcia Spain');
+   }else if(!/\bcartagena\b/i.test(normalized)){
+    variants.push(normalized+' Cartagena Spain');
+   }
+  }
   let raw=[];
   for(const q of [...new Set(variants)]){
    try{
