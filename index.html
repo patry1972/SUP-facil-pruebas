@@ -517,16 +517,20 @@ async function searchOtherBeach(){
    }catch(e){}
   }
   const beachWords=/\b(beach|plage|playa|strand|spiaggia|spiagge|praia)\b/i;
+  const coveWords=/\b(cala|calas|caleta|caletas|cove|coves)\b/i;
   const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
   const seen=new Set(), items=[];
   raw.forEach(x=>{
    const tags=x.extratags||{}, cls=String(x.class||'').toLowerCase(), type=String(x.type||'').toLowerCase();
-   const namedAsBeach=beachWords.test(String(x.name||''))||beachWords.test(String(x.display_name||'').split(',')[0]);
+   const resultName=String(x.name||String(x.display_name||'').split(',')[0]);
+   const namedAsBeach=beachWords.test(resultName)||beachWords.test(String(x.display_name||'').split(',')[0]);
+   const namedAsCove=coveWords.test(resultName)&&(['natural','place'].includes(cls)&&!excludedTypes.has(type));
    const taggedBeach=String(tags.natural||'').toLowerCase()==='beach'
     ||String(tags.leisure||'').toLowerCase()==='beach'
-    ||(cls==='natural'&&['beach','coastline','bay','cape'].includes(type));
+    ||type==='beach'
+    ||(cls==='natural'&&['beach','coastline','bay','cape','cove'].includes(type));
    const clearlyInlandPlace=(cls==='place'&&excludedTypes.has(type))||cls==='boundary';
-   if(!clearlyInlandPlace&&(namedAsBeach||taggedBeach)&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))){
+   if(!clearlyInlandPlace&&(namedAsBeach||namedAsCove||taggedBeach)&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))){
     const key=String(x.osm_type||'')+':'+String(x.osm_id||'')+':'+String(x.lat)+':'+String(x.lon);
     if(!seen.has(key)){seen.add(key);items.push({
      name:x.name||String(x.display_name||'Playa').split(',')[0],
