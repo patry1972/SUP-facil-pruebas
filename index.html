@@ -533,7 +533,7 @@ async function searchOtherBeach(){
    .replace(/\b(playa|beach|plage|strand|spiaggia|spiagge|praia|cala|calas|caleta|caletas|cove|coves)\b/gi,' ')
    .replace(/\b(de|del|la|las|los|el|the|of|du|des|da|di)\b/gi,' ')
    .replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
-  if(searchTerms.length&&(/\\b(cala|calas|caleta|caletas|cove|coves)\\b/i.test(normalized)||!raw.length)){
+  if(searchTerms.length&&(/\b(cala|calas|caleta|caletas|cove|coves)\b/i.test(normalized)||!raw.length)){
    const namePattern=searchTerms.slice(0,5).map(term=>term.replace(/[^a-z0-9áéíóúüñç]/gi,'')).filter(Boolean).join('.*');
    if(namePattern){
     const overpassQuery='[out:json][timeout:20];(nwr["name"~"'+namePattern+'",i];nwr["alt_name"~"'+namePattern+'",i];nwr["official_name"~"'+namePattern+'",i];);out center tags;';
@@ -576,11 +576,11 @@ async function searchOtherBeach(){
    if(!clearlyInlandPlace&&(namedAsBeach||namedAsCove||taggedBeach)&&Number.isFinite(Number(x.lat))&&Number.isFinite(Number(x.lon))){
     const key=String(x.osm_type||'')+':'+String(x.osm_id||'')+':'+String(x.lat)+':'+String(x.lon);
     if(!seen.has(key)){seen.add(key);items.push({
-     name:x.name||String(x.display_name||'Playa').split(',')[0],
-     admin1:(x.address&&(x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
-     country:(x.address&&x.address.country)||'',
+     name:(tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),
+     admin1:(x.address&&(x.address['state:es']||x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',
+     country:(x.address&&((x.address.country_code||'').toLowerCase()==='es'?'España':(x.address['country:es']||x.address.country)))||'',
      latitude:Number(x.lat),longitude:Number(x.lon),
-     label:x.display_name||x.name||'Playa encontrada',
+     label:[(tags['name:es']||x.name||String(x.display_name||'Playa').split(',')[0]),(x.address&&(x.address['state:es']||x.address.province||x.address.county||x.address.state_district||x.address.state||x.address.region))||'',(x.address&&((x.address.country_code||'').toLowerCase()==='es'?'España':(x.address['country:es']||x.address.country)))||''].filter(Boolean).join(', '),
      source:'OpenStreetMap'
     });}
    }
