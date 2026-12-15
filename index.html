@@ -533,8 +533,8 @@ async function searchOtherBeach(){
    .replace(/\b(playa|beach|plage|strand|spiaggia|spiagge|praia|cala|calas|caleta|caletas|cove|coves)\b/gi,' ')
    .replace(/\b(de|del|la|las|los|el|the|of|du|des|da|di)\b/gi,' ')
    .replace(/\s+/g,' ').trim().split(' ').filter(Boolean);
-  if(searchTerms.length){
-   const namePattern=searchTerms.slice(0,5).map(term=>term.replace(/[^\\p{L}\\p{N}]/gu,'')).filter(Boolean).join('.*');
+  if(searchTerms.length&&(/\\b(cala|calas|caleta|caletas|cove|coves)\\b/i.test(normalized)||!raw.length)){
+   const namePattern=searchTerms.slice(0,5).map(term=>term.replace(/[^a-z0-9áéíóúüñç]/gi,'')).filter(Boolean).join('.*');
    if(namePattern){
     const overpassQuery='[out:json][timeout:20];(nwr["name"~"'+namePattern+'",i];nwr["alt_name"~"'+namePattern+'",i];nwr["official_name"~"'+namePattern+'",i];);out center tags;';
     try{
