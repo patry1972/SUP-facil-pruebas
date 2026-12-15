@@ -527,6 +527,21 @@ async function searchOtherBeach(){
     if(response.ok){const data=await response.json();raw=raw.concat(data||[]);}
    }catch(e){}
   }
+  // Respaldo para dos playas murcianas verificadas en OpenStreetMap.
+  // Nominatim no siempre devuelve estas calas al buscarlas por texto.
+  const queryKey=normalized.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const murciaFallbacks=[
+   {match:/\bcala\s+tocino\b/,name:'Cala Tocino',lat:37.54182,lon:-1.16106,id:'223141792'},
+   {match:/\bcala\s+cerrada\b/,name:'Cala Cerrada',lat:37.54108,lon:-1.15232,id:'150009423'}
+  ];
+  murciaFallbacks.forEach(place=>{
+   if(place.match.test(queryKey)){
+    raw.push({name:place.name,display_name:place.name+', Cartagena, Murcia, España',
+     lat:String(place.lat),lon:String(place.lon),osm_type:'way',osm_id:place.id,
+     class:'natural',type:'beach',extratags:{natural:'beach'},
+     address:{province:'Murcia',county:'Cartagena',country:'España'}});
+   }
+  });
   const beachWords=/\b(beach|plage|playa|strand|spiaggia|spiagge|praia)\b/i;
   const coveWords=/\b(cala|calas|caleta|caletas|cove|coves)\b/i;
   const excludedTypes=new Set(['city','town','village','hamlet','suburb','municipality','administrative','county','state','country','postcode','residential']);
