@@ -1735,6 +1735,7 @@ $('runManualTest').addEventListener('click',calculateManualTest);
   if(data&&data.role==='admin'){
    setMapAdminAccess(true);
    adminCard.hidden=false;
+   proposalArea.hidden=true;
    if(myProposalsSection){myProposalsSection.hidden=true;myProposalsSection.style.display='none';}
    showMessage('Sesión iniciada como administradora.',false);
   }else if(myProposalsSection&&user){
